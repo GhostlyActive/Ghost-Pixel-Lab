@@ -137,6 +137,11 @@ void Basic::execLine(const char* rawText) {
     pos_ = 0;
     err_ = nullptr;
     mode_ = Mode::Running;
+
+    // Run it now instead of with the next poll(). A paste delivers many lines in
+    // one go, and while a command such as NEW is still pending, the lines after
+    // it would be taken for keys typed into a running program.
+    poll();
 }
 
 void Basic::pushKey(uint8_t k) {

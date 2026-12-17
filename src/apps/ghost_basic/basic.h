@@ -57,7 +57,7 @@ public:
     Mode mode() const { return mode_; }
     bool busy() const { return mode_ != Mode::Idle; }
 
-    void execLine(const char* text);  // Idle: store a line, or run a direct command
+    void execLine(const char* text);  // Idle: store a line, or start a direct command
     void provideInput(const char* text); // Input: the user submitted a line
     void pushKey(uint8_t petscii);    // Running: feed the GET buffer
     void breakRun();                  // RUN/STOP pressed

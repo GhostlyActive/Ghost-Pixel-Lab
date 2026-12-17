@@ -10,7 +10,7 @@
 namespace board::storage {
 
 bool beginFlash();  // LittleFS; formats the partition on first use
-bool beginSD();     // false when no card is inserted
+bool beginSD();     // false without a card, or when it is not FAT32; never formats
 
 [[nodiscard]] bool flashOk();
 [[nodiscard]] bool sdOk();

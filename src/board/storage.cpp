@@ -21,15 +21,16 @@ bool beginFlash() {
 bool beginSD() {
     if (s_sd) return true;
     SD_MMC.setPins(pins::SD_CLK, pins::SD_CMD, pins::SD_DATA);
-    // format_if_mount_failed only helps a card that answers but carries no
-    // usable filesystem; it cannot rescue a card that stays silent.
+    // Never let begin() format the card: it would do so at boot and without
+    // asking. From here, a card full of photos looks just like a blank one,
+    // because exFAT, the usual format from 64 GB on, cannot be mounted.
     // A freshly powered card may need a moment before it replies to ACMD41,
     // and a marginal contact often succeeds on a later try — so retry a few
     // times at the conservative 20 MHz clock instead of giving up at once.
     for (int attempt = 0; attempt < 3 && !s_sd; ++attempt) {
         if (attempt) delay(150);
         s_sd = SD_MMC.begin("/sdcard", true /*1-bit bus*/,
-                            true /*format if unmountable*/, SDMMC_FREQ_DEFAULT);
+                            false /*format if unmountable*/, SDMMC_FREQ_DEFAULT);
     }
     return s_sd;
 }

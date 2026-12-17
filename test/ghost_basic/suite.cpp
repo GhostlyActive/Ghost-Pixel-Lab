@@ -6,7 +6,7 @@
 #include "apps/ghost_basic/petscii.h"
 #include "apps/ghost_basic/sid.h"
 #include "board/display.h"
-#include "board/display.h"
+#include "core/keymap.h"
 
 #include <cstdint>
 #include <cstdio>
@@ -602,6 +602,61 @@ int main() {
         else { ++failN; std::printf("FAIL  screen: 30 lines did not scroll properly\n"); }
     }
 
+    // --- what can be typed on the two keyboards ----------------------------
+    // A character missing from the key table is easy to overlook. '*' was: no
+    // program could multiply unless it was typed on a computer.
+    {
+        std::string missing;
+        for (char c : std::string(" !\"#$%&'()*+,-./0123456789:;<=>?@"
+                                  "ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^")) {
+            bool found = false;
+            for (int usage = 0; usage < 256 && !found; ++usage)
+                found = core::keymap::fromHid(uint8_t(usage), false) == uint8_t(c) ||
+                        core::keymap::fromHid(uint8_t(usage), true)  == uint8_t(c);
+            if (!found) missing += c;
+        }
+        if (missing.empty()) ++passN;
+        else { ++failN; std::printf("FAIL  Bluetooth keyboard: no key for %s\n", missing.c_str()); }
+    }
+
+    // Enter arrives as CR, LF or CR LF, whatever the terminal is set to. It has
+    // to be one RETURN every time: a second one would enter the next line on the
+    // screen as well, and after an edit that is an old one.
+    {
+        const struct { const char* name; std::string bytes, want; } cases[] = {
+            {"Enter as CR LF", "A\r\nB\r\n",   "A\rB\r"},
+            {"Enter as LF",    "A\nB\n",       "A\rB\r"},
+            {"Enter as CR",    "A\rB\r",       "A\rB\r"},
+            {"empty lines",    "\r\n\r\n",     "\r\r"},
+            {"arrow keys",     "\x1b[A\x1b[D", "\x91\x9d"},
+        };
+        for (const auto& c : cases) {
+            core::keymap::SerialKeys keys;
+            std::string got;
+            for (char b : c.bytes) if (const uint8_t k = keys.feed(uint8_t(b))) got += char(k);
+            if (got == c.want) ++passN;
+            else { ++failN; std::printf("FAIL  serial console: %s gives %zu keys, expected %zu\n",
+                                        c.name, got.size(), c.want.size()); }
+        }
+    }
+
+    // --- a paste arrives in one burst --------------------------------------
+    // The app hands over every waiting key before the interpreter gets its next
+    // turn. NEW in front of a listing used to swallow the listing that way.
+    {
+        basic.reset(); scr.reset();
+        typeEnter("10 PRINT \"OLD\"");
+        for (char c : std::string("NEW\r20 PRINT \"FIRST\"\r30 PRINT \"LAST\"\r")) feed(uint8_t(c));
+        pump();
+        scr.reset();
+        typeEnter("RUN");
+        char first[81], last[81];
+        scr.readLine(1, first, sizeof first);
+        scr.readLine(2, last, sizeof last);
+        if (std::string(first) == "FIRST" && std::string(last) == "LAST") ++passN;
+        else { ++failN; std::printf("FAIL  paste: NEW + listing ran as [%s] [%s]\n", first, last); }
+    }
+
     // --- an endless loop must stay interruptible ---------------------------
     // The whole point of the stepped interpreter: 10 GOTO 10 may never freeze
     // the frame loop, and RUN/STOP has to get back out of it.
@@ -681,6 +736,44 @@ int main() {
         {"I AM THINKING OF 1 TO 100", "YOUR GUESS? 50", "TOO BIG",
          "YOUR GUESS? 25", "TOO SMALL", "YOUR GUESS? 42", "CORRECT!"},
         {"50", "25", "42"});
+
+    // Sound only counts if it reaches the speaker, so these two are played the
+    // way the app does it: time moves on, the interpreter gets its slice, and
+    // then the chip renders one frame. A note that starts and ends within a
+    // single slice is never heard.
+    {
+        auto secondsHeard = [](const std::vector<std::string>& lines) {
+            constexpr int FRAME_MS = 20, SAMPLES = 16000 * FRAME_MS / 1000;
+            basic.reset(); scr.reset(); g_sid.reset(); g_sid.setSampleRate(16000);
+            for (const auto& l : lines) typeEnter(l);
+            for (char c : std::string("RUN\r")) feed(uint8_t(c));
+            int heard = 0;
+            for (int ms = 0; ms < 4000; ms += FRAME_MS) {
+                basic.setMillis(uint32_t(ms));
+                basic.poll();
+                int16_t buf[SAMPLES];
+                g_sid.render(buf, SAMPLES);
+                int peak = 0;
+                for (int16_t v : buf) peak = std::max(peak, std::abs(int(v)));
+                if (peak > 300) heard += FRAME_MS;
+            }
+            return heard / 1000.0;
+        };
+        const double note = secondsHeard({
+            "10 S=54272", "20 POKE S+24,15", "30 POKE S+5,9", "40 POKE S+6,0",
+            "50 POKE S+1,25 : POKE S,177", "60 POKE S+4,33",
+            "70 T=TI", "80 IF TI-T<20 THEN 80", "90 POKE S+4,32"});
+        if (note > 0.2 && note < 1.0) ++passN;
+        else { ++failN; std::printf("FAIL  manual: the plucked note is heard for %.2f s\n", note); }
+
+        const double sweep = secondsHeard({
+            "10 S=54272", "20 POKE S+24,15+16", "30 POKE S+23,1",
+            "40 POKE S+5,9 : POKE S+6,240", "50 POKE S+1,25 : POKE S,177 : POKE S+4,33",
+            "60 FOR C=0 TO 255 STEP 4 : POKE S+22,C", "70 T=TI", "80 IF TI=T THEN 80",
+            "90 NEXT", "100 POKE S+4,32"});
+        if (sweep > 0.8 && sweep < 2.0) ++passN;
+        else { ++failN; std::printf("FAIL  manual: the filter sweep is heard for %.2f s\n", sweep); }
+    }
 
     // --- SID ---------------------------------------------------------------
     {

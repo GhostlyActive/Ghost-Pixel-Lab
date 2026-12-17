@@ -94,6 +94,9 @@ void Disk::render(Surface& s) {
                   core::files::ready() ? (core::files::usingSD() ? "SD CARD" : "internal flash")
                                        : "none");
     s.text(MARGIN, y, line, core::files::usingSD() ? COL_OK : COL_TEXT, 2); y += 30;
+    if (!core::files::usingSD()) {
+        s.text(MARGIN, y - 6, "no readable SD card (it has to be FAT32)", COL_DIM, 1); y += 14;
+    }
 
     if (total_) {
         std::snprintf(line, sizeof line, "%llu MB total", (unsigned long long)(total_ >> 20));
@@ -121,15 +124,18 @@ void Disk::render(Surface& s) {
     s.text(bx + (BTN_W - s.textWidth(label, armed_ ? 1 : 2)) / 2,
            BTN_Y + (armed_ ? 24 : 18), label, COL_TEXT, armed_ ? 1 : 2);
 
+    // FORMAT acts on the active device, so the warning has to name it: without
+    // a readable card, that is the internal flash.
+    const char* target = core::files::usingSD() ? "the card" : "the internal flash";
     if (armed_) {
-        const char* w = "this deletes EVERYTHING on the card";
-        s.text((W - s.textWidth(w, 1)) / 2, BTN_Y - 20, w, COL_DANGER, 1);
+        std::snprintf(line, sizeof line, "this deletes EVERYTHING on %s", target);
+        s.text((W - s.textWidth(line, 1)) / 2, BTN_Y - 20, line, COL_DANGER, 1);
     } else if (done_) {
         const char* w = "formatted - /GHOST layout recreated";
         s.text((W - s.textWidth(w, 1)) / 2, BTN_Y - 20, w, COL_OK, 1);
     } else {
-        const char* w = "erases all files, then rebuilds /GHOST";
-        s.text((W - s.textWidth(w, 1)) / 2, BTN_Y - 20, w, COL_DIM, 1);
+        std::snprintf(line, sizeof line, "erases %s, then rebuilds /GHOST", target);
+        s.text((W - s.textWidth(line, 1)) / 2, BTN_Y - 20, line, COL_DIM, 1);
     }
 }
 

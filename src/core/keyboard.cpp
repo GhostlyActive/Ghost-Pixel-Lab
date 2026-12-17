@@ -1,4 +1,5 @@
 #include "keyboard.h"
+#include "keymap.h"
 #include "files.h"
 #include "config.h"
 
@@ -133,42 +134,6 @@ int ringSpace() {
     return RING - 1 - used;
 }
 
-uint8_t decode(uint8_t u, bool shift) {
-    if (u >= 0x04 && u <= 0x1D) return uint8_t('A' + (u - 0x04));
-    switch (u) {
-    case 0x1E: return shift ? '!' : '1';
-    case 0x1F: return shift ? '"' : '2';
-    case 0x20: return shift ? '#' : '3';
-    case 0x21: return shift ? '$' : '4';
-    case 0x22: return shift ? '%' : '5';
-    case 0x23: return shift ? '&' : '6';
-    case 0x24: return shift ? '\'' : '7';
-    case 0x25: return shift ? '(' : '8';
-    case 0x26: return shift ? ')' : '9';
-    case 0x27: return '0';
-    case 0x28: return 0x0D;               // Enter
-    case 0x29: return 0x03;               // Esc -> RUN/STOP
-    case 0x2A: return 0x14;               // Backspace -> DELETE
-    case 0x2C: return ' ';
-    case 0x2D: return shift ? '=' : '-';
-    case 0x2E: return shift ? '+' : '=';
-    case 0x2F: return '[';
-    case 0x30: return ']';
-    case 0x33: return shift ? ':' : ';';
-    case 0x34: return shift ? '"' : '\'';
-    case 0x35: return '^';                // exponent
-    case 0x36: return shift ? '<' : ',';
-    case 0x37: return shift ? '>' : '.';
-    case 0x38: return shift ? '?' : '/';
-    case 0x4A: return shift ? 0x93 : 0x13;   // CLR/HOME: shifted clears the screen
-    case 0x4F: return 0x1D;               // Right
-    case 0x50: return 0x9D;               // Left
-    case 0x51: return 0x11;               // Down
-    case 0x52: return 0x91;               // Up
-    default:   return 0;
-    }
-}
-
 void handleReport(const uint8_t* r) {
     const bool shift = (r[0] & 0x22) != 0;
     for (int i = 2; i < 8; ++i) {
@@ -176,7 +141,7 @@ void handleReport(const uint8_t* r) {
         if (!u) continue;
         bool wasDown = false;
         for (int j = 0; j < 6; ++j) if (s_prev[j] == u) { wasDown = true; break; }
-        if (!wasDown) { uint8_t k = decode(u, shift); if (k) ringPush(k); }
+        if (!wasDown) { uint8_t k = keymap::fromHid(u, shift); if (k) ringPush(k); }
     }
     for (int i = 0; i < 6; ++i) s_prev[i] = r[2 + i];
 }
@@ -403,36 +368,16 @@ bool begin() {
 
 bool connected() { return s_connected; }
 
-// Serial console as a keyboard: terminals send plain ASCII, plus ANSI escape
-// sequences for the arrows (ESC [ A..D). Ctrl+C already *is* 0x03, which is
-// our RUN/STOP code, so it needs no translation.
+// Serial console as a keyboard.
 void drainSerial() {
-    static int esc = 0;   // 0 = normal, 1 = saw ESC, 2 = saw ESC '['
+    static keymap::SerialKeys keys;
     // Stop at a full ring instead of reading on and dropping the overflow: a
     // pasted program arrives in one burst, and silently losing the tail of a
     // line produces a syntax error in source that looks perfectly correct.
     while (Serial.available() && ringSpace() > 0) {
         const int c = Serial.read();
         if (c < 0) break;
-
-        if (esc == 1) { esc = (c == '[') ? 2 : 0; continue; }
-        if (esc == 2) {
-            esc = 0;
-            switch (c) {
-            case 'A': ringPush(0x91); break;   // up
-            case 'B': ringPush(0x11); break;   // down
-            case 'C': ringPush(0x1D); break;   // right
-            case 'D': ringPush(0x9D); break;   // left
-            default: break;
-            }
-            continue;
-        }
-
-        if (c == 0x1B) { esc = 1; continue; }              // start of a sequence
-        if (c == '\r' || c == '\n') { ringPush(0x0D); continue; }
-        if (c == 0x08 || c == 0x7F) { ringPush(0x14); continue; }
-        if (c == 0x03) { ringPush(0x03); continue; }       // Ctrl+C -> RUN/STOP
-        if (c >= 0x20 && c < 0x7F) ringPush(uint8_t(c));
+        if (const uint8_t k = keys.feed(uint8_t(c))) ringPush(k);
     }
 }
 
