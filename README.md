@@ -76,10 +76,10 @@ There is no keyboard on the screen. You use the keyboard of your computer or a B
 **On the computer:** Connect the device over USB and open Ghost BASIC. Then start the serial monitor of PlatformIO in the project folder:
 
 ```bash
-pio device monitor --eol LF --exit-char 24
+pio device monitor
 ```
 
-Whatever you type there appears on the device, and you can paste whole programs. `Ctrl+C` stops a running program, and `Ctrl+X` closes the monitor. Without `--eol LF`, every press of Enter would count twice.
+Whatever you type there appears on the device, and you can paste whole programs. The BOOT button stops a running program, and `Ctrl+C` closes the monitor.
 
 **With a Bluetooth keyboard:** The keyboard has to be [paired once](#connecting-a-keyboard). `Esc` stops a running program.
 
@@ -240,8 +240,7 @@ The first build takes a while, because PlatformIO downloads the compiler and the
 From then on, it connects by itself when you open Ghost BASIC. Please note:
 
 - The ESP32-S3 only supports Bluetooth Low Energy. A keyboard that uses the older Bluetooth Classic does not show up in the list and cannot be used.
-- The letters are arranged as on a US keyboard and the number row as on a C64, so Shift and 2 types a quotation mark.
-- The multiplication sign `*` cannot be typed on a Bluetooth keyboard yet, only on the computer.
+- The letters are arranged as on a US keyboard, and some signs are where the C64 has them. Shift and 2 types a quotation mark, Shift and the second key to the right of P types `*`.
 
 ### Connecting an Xbox controller
 
@@ -249,9 +248,7 @@ Open *Outer Pixels* or *Pad Lab* and hold the pair button of the controller unti
 
 ### Memory card and music
 
-Use a microSD card with the FAT32 format. Cards with up to 32 GB usually have it.
-
-**Do not insert a card with files you still need.** If the device cannot read a card, it formats it at the start without asking. This also happens with exFAT, the usual format of cards with 64 GB and more.
+Use a microSD card with the FAT32 format. Cards with up to 32 GB usually have it. Larger ones mostly come with exFAT, which the device cannot read. It leaves such a card untouched and uses the internal storage instead, so format the card as FAT32 on your computer first.
 
 Copy your MP3 files to the top folder of the card, and they appear in the Music app. Without a card, put them into the folder [`data`](data) and upload them to the internal storage, which has room for about 3 MB:
 
@@ -348,7 +345,7 @@ Ghost BASIC and Outer Pixels can be tested on a computer without the board. This
 ./test/outer_pixels/run.sh
 ```
 
-The first script runs 289 checks of the BASIC language, the editor, the graphics and the sound chip. The second one runs 35 checks of the orbits, the flight, the landscapes and both renderers. They cannot test the hardware itself, such as the display, Bluetooth and the memory card.
+The first script runs 298 checks of the BASIC language, the editor, the keyboard, the graphics and the sound chip. The second one runs 35 checks of the orbits, the flight, the landscapes and both renderers. They cannot test the hardware itself, such as the display, Bluetooth and the memory card.
 
 
 ## Code overview
@@ -380,3 +377,8 @@ The parts of the board and their drivers:
 | Clock                    | PCF85063                                             | [`rtc.cpp`](src/board/rtc.cpp)           |
 | Reset of display, touch  | TCA9554                                              | [`expander.cpp`](src/board/expander.cpp) |
 | Storage                  | microSD slot and flash                               | [`storage.cpp`](src/board/storage.cpp)   |
+
+
+## License
+
+The project is released under the [MIT License](LICENSE). The libraries that PlatformIO downloads for the build have their own licenses.

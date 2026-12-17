@@ -334,7 +334,7 @@ Call `board::audio::begin()` in `onEnter()` (idempotent) and
 
 // Both filesystems use the Arduino fs::FS API:
 fs::FS* fl = board::storage::flash();   // LittleFS, nullptr if absent
-fs::FS* sd = board::storage::sd();      // SD card,  nullptr if absent
+fs::FS* sd = board::storage::sd();      // SD card,  nullptr if absent or not FAT32
 
 File f = fl->open("/highscores.txt", "w");
 f.printf("%d\n", score);

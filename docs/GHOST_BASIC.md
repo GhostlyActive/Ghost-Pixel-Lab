@@ -17,11 +17,15 @@ pio device monitor
 ```
 
 Open Ghost BASIC and just start typing — the characters land directly on the
-device's screen. `Ctrl+C` acts as RUN/STOP.
+device's screen. To stop a running program, press the BOOT button.
 
-Whole listings can be pasted into the monitor in one go: the input path
-buffers the burst (up to 8 KB) while the interpreter types it in, so nothing
-is lost mid-line. Lines longer than 80 characters are cut at the C64's
+`Ctrl+C` is RUN/STOP as well, but PlatformIO's monitor closes itself on that
+key. Started with `pio device monitor --exit-char 24`, it passes `Ctrl+C` on to
+the device and closes with `Ctrl+X` instead.
+
+Whole listings can be pasted into the monitor in one go, with `NEW` in front and
+`RUN` at the end if you like: the input path buffers the burst (up to 8 KB)
+while the interpreter types it in, so nothing is lost mid-line. Lines longer than 80 characters are cut at the C64's
 logical-line limit, exactly as if typed by hand.
 
 ### Via a Bluetooth keyboard
@@ -45,9 +49,10 @@ logical-line limit, exactly as if typed by hand.
 | `RETURN` | Enter / submit the line |
 | `Backspace` | Delete the character to the left |
 | Arrow keys | Move the cursor |
-| `Esc` / `Ctrl+C` / BOOT button | **RUN/STOP** — aborts a running program |
+| `Esc` / `Ctrl+C` in the serial console / BOOT button | **RUN/STOP** — aborts a running program |
 | `Home` | Move the cursor to the top left |
 | `Shift+Home` | **CLR** — wipe the screen, cursor home (the C64's `SHIFT+CLR/HOME`) |
+| `Shift` and the two keys right of `P` | `@` and `*`, where the C64 has them. The `*` of a number pad works too |
 
 The character set is uppercase (just like a powered-on C64). Whatever you type
 appears in uppercase.
@@ -307,9 +312,11 @@ coordinates land where they always did.
 30 POKE 2040,13                   : REM sprite 0 shape -> 13*64 = 832
 40 POKE V+39,1                    : REM sprite 0 colour: white
 50 POKE V+21,1                    : REM enable sprite 0
-60 X=24
+60 FOR X=24 TO 255
 70 POKE V,X : POKE V+1,100        : REM move it across
-80 X=X+1 : IF X<255 THEN 70
+80 T=TI
+90 IF TI=T THEN 90                : REM one step per tick of the clock
+100 NEXT
 ```
 
 Two enabled sprites whose pixels overlap set their bits in 53278; a game reads
@@ -393,9 +400,15 @@ Add `1` to open the gate and start the note, clear it to release.
 40 POKE S+6,0              : REM no sustain — a plucked sound
 50 POKE S+1,25 : POKE S,177: REM about 386 Hz
 60 POKE S+4,33             : REM sawtooth + gate on
-70 FOR T=1 TO 300 : NEXT
-80 POKE S+4,32             : REM gate off, let it release
+70 T=TI
+80 IF TI-T<20 THEN 80      : REM hold it for 20/60 of a second
+90 POKE S+4,32             : REM gate off, let it release
 ```
+
+Old listings hold a note with an empty loop, such as `FOR T=1 TO 300 : NEXT`.
+That does not work here: this machine is so much faster than a C64 that the loop
+is over before the speaker has played anything. Replace such loops with the
+clock `TI`, as in lines 70 and 80. It counts 60 ticks per second.
 
 Ring modulation (`+4` on the control register) and oscillator sync (`+2`) work
 and read the neighbouring voice, so the metallic and hard-sync timbres come out.
@@ -421,8 +434,11 @@ The filter works the way the listings drive it:
 30 POKE S+23,1             : REM voice 1 through the filter
 40 POKE S+5,9 : POKE S+6,240
 50 POKE S+1,25 : POKE S,177 : POKE S+4,33
-60 FOR C=0 TO 255 : POKE S+22,C : NEXT : REM sweep the cutoff open
-70 POKE S+4,32
+60 FOR C=0 TO 255 STEP 4 : POKE S+22,C : REM sweep the cutoff open
+70 T=TI
+80 IF TI=T THEN 80         : REM one step per tick of the clock
+90 NEXT
+100 POKE S+4,32
 ```
 
 A voice routed in with no mode bit set disappears from the mix, and `+128`
@@ -633,6 +649,8 @@ So you don't go looking for them — these original features are still missing:
 - **Raster tricks and interrupts.** The raster register moves so WAIT loops
   terminate, but there is no beam and no IRQ — split-screen and border-opening
   effects need machine code anyway, and there is none here by choice.
+- **The original speed.** Programs run many times faster than on a C64, so delay
+  loops are over at once. Use the clock `TI` instead, see *Sound: the SID*.
 - **Smooth scrolling and ECM.** The low bits of 53265/53270 (pixel scroll,
   38-column/24-row mode, extended colour mode) are stored but not drawn.
 - **VIC banking.** The VIC always sees bank 0 (0–16383); 56576 ($DD00) is
