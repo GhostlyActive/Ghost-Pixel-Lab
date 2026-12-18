@@ -284,7 +284,7 @@ void SpaceView::render(Surface& s, const Ship& ship,
     // the manual, not on top of the game.
     if (ship.landedOn >= 0) {
         const char* m = padConnected ? "LANDED  -  A to launch"
-                                     : "LANDED  -  tap to launch";
+                                     : "LANDED  -  tap bottom left";
         s.text((W - s.textWidth(m, 2)) / 2, H - 56, m, 0x07E0, 2);
     } else if (near >= 0 && nd < 25.0f) {
         const bool slow = speed < LAND_SPEED + 8;
