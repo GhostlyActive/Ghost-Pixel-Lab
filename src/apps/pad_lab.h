@@ -1,5 +1,5 @@
 // Pad Lab: live view of an Xbox controller over BLE — sticks, triggers,
-// every button, battery. Hold A to test rumble. The Sensor Lab for gamepads.
+// every button, battery. Press A to test rumble. The Sensor Lab for gamepads.
 #pragma once
 
 #include "core/app.h"

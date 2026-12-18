@@ -8,7 +8,7 @@ Fourteen apps for a touch screen the size of a smartwatch. Two of them are big: 
   <a href="https://www.youtube.com/watch?v=ePTqaHAo_ig">Watch the video on YouTube</a>
 </p>
 
-Everything runs on the [Waveshare ESP32-S3-Touch-AMOLED-1.8](https://www.waveshare.com/esp32-s3-touch-amoled-1.8.htm). The board already has a display, a motion sensor, a speaker, a microphone, Wi-Fi and Bluetooth, so nothing has to be soldered. The firmware is written in C++. The game uses no 3D engine, and the BASIC computer is not an emulator. Both are drawn and calculated by the code in this repository.
+Everything runs on the [Waveshare ESP32-S3-Touch-AMOLED-1.8](https://www.waveshare.com/esp32-s3-touch-amoled-1.8.htm). The board already has a display, a motion sensor, a speaker, a microphone, Wi-Fi and Bluetooth, so nothing has to be soldered. The firmware is written in C+&NoBreak;+. The game uses no 3D engine, and the BASIC computer is not an emulator. Both are drawn and calculated by the code in this repository.
 
 [The apps](#the-apps) · [Ghost BASIC](#ghost-basic) · [Outer Pixels](#outer-pixels) · [Getting started](#getting-started) · [Writing your own app](#writing-your-own-app) · [Settings](#settings) · [Tests](#tests) · [Code overview](#code-overview)
 
@@ -229,7 +229,7 @@ cd Ghost-Pixel-Lab
 pio run -t upload
 ```
 
-The first build takes a while, because PlatformIO downloads the compiler and the libraries. If it cannot connect to the board, hold the BOOT button while you plug in the cable, and try again.
+The first build takes a while, because PlatformIO downloads the compiler and the libraries. With the extension, open the project folder in VS Code and use the terminal of PlatformIO for these commands, because other terminals do not know `pio`. If it cannot connect to the board, hold the BOOT button while you plug in the cable, and try again.
 
 ### Connecting a keyboard
 
@@ -248,7 +248,7 @@ Open *Outer Pixels* or *Pad Lab* and hold the pair button of the controller unti
 
 ### Memory card and music
 
-Use a microSD card with the FAT32 format. Cards with up to 32 GB usually have it. Larger ones mostly come with exFAT, which the device cannot read. It leaves such a card untouched and uses the internal storage instead, so format the card as FAT32 on your computer first.
+Insert the card before you switch the device on, because it only looks for one at the start. Use a microSD card with the FAT32 format. Cards with up to 32 GB usually have it. Larger ones mostly come with exFAT, which the device cannot read. It leaves such a card untouched and uses the internal storage instead, so format the card as FAT32 on your computer first.
 
 Copy your MP3 files to the top folder of the card, and they appear in the Music app. Without a card, put them into the folder [`data`](data) and upload them to the internal storage, which has room for about 3 MB:
 
@@ -338,7 +338,7 @@ The settings for all apps are in [`src/config.h`](src/config.h):
 
 ## Tests
 
-Ghost BASIC and Outer Pixels can be tested on a computer without the board. This takes a few seconds and needs Bash and a C++ compiler (`g++`):
+Ghost BASIC and Outer Pixels can be tested on a computer without the board. This takes a few seconds and needs Bash and a C+&NoBreak;+ compiler (`g++`):
 
 ```bash
 ./test/ghost_basic/run.sh

@@ -177,12 +177,16 @@ Reverse mode is cancelled by `RETURN`, exactly like the original.
 ### Branches and loops
 
 ```basic
+5 A = 20 : X = 2
 10 IF A > 10 THEN PRINT "LARGE"
 20 IF A = 0 THEN 100          : REM = GOTO 100
 30 FOR I = 1 TO 10 STEP 2
 40   PRINT I
 50 NEXT I
 60 ON X GOTO 100, 200, 300    : REM jumps by X (1,2,3)
+100 PRINT "ONE"   : END
+200 PRINT "TWO"   : END
+300 PRINT "THREE" : END
 ```
 
 - `IF … THEN` — if true the rest of the line runs, if false it is skipped.
@@ -266,7 +270,7 @@ Useful graphics codes: `64` ─ · `93` │ · `85` `73` `74` `75` the four corn
 `94` π. From `PRINT` they are reachable as `CHR$(160..255)`.
 
 ```basic
-10 POKE 1024,85 : POKE 1024+1,64 : POKE 1024+2,73   : REM a box corner-line-corner
+10 POKE 1024,85 : POKE 1024+1,64 : POKE 1024+2,73   : REM top of a box
 ```
 
 ```basic
@@ -388,7 +392,7 @@ then offsets is how every listing does it:
 | `S+6` | sustain (high) / release (low) |
 | `S+7`… | voice 2, same seven registers; `S+14`… voice 3 |
 | `S+24` | master volume, 0–15 |
-| `S+27` | voice 3 oscillator output — the classic random-number source |
+| `S+27` | voice 3 oscillator output, moves while the chip is playing |
 
 Waveform bits for `S+4`: `16` triangle, `32` sawtooth, `64` pulse, `128` noise.
 Add `1` to open the gate and start the note, clear it to release.
@@ -416,8 +420,9 @@ The envelope follows the chip's shape: attack is linear, decay and release run
 an exponential ladder (fast at the top, long dying tail), and outside attack
 the level only ever falls — lowering sustain mid-note pulls the voice down,
 raising it does nothing until the next gate.
-`PEEK(S+27)` returns the voice 3 oscillator, which listings use as a random
-source — set voice 3 to noise and read it.
+`PEEK(S+27)` returns the voice 3 oscillator. Many listings use it as a random
+source, but here it only moves while the chip is playing, and once per frame:
+without volume and an open gate it stands still. Use `RND(1)` for random numbers.
 
 The filter works the way the listings drive it:
 
@@ -481,7 +486,7 @@ Random number in the range 1…100: `INT(RND(1) * 100) + 1`.
 |------|---------|
 | `TI` | Jiffy clock — 1/60 s ticks, wraps after 24 h. Read-only. |
 | `TI$` | The same clock as `"HHMMSS"`. Assign to it to set the time. |
-| `ST` | Status of the last I/O operation. Always 0 for now. |
+| `ST` | 64 once a read passes the end of a [data file](#data-files), otherwise 0. `OPEN` sets it back. |
 
 ```basic
 10 TI$="000000"
@@ -489,7 +494,7 @@ Random number in the range 1…100: `INT(RND(1) * 100) + 1`.
 30 PRINT "THAT TOOK";TI;"JIFFIES"
 ```
 
-`FRE(0)` reports the free part of the advertised 38911 bytes — and reproduces
+`FRE(0)` counts down from the 38911 bytes that a C64 has for BASIC — and reproduces
 the original's most notorious quirk: the value comes back through a signed
 16-bit register, so an almost empty machine reports a **negative** number. Add
 65536 to get the real figure.
@@ -505,10 +510,10 @@ Programs are stored as plain text under `/GHOST/BASIC/NAME.PRG` — on the SD ca
 otherwise in internal flash. So you can read them on a PC too.
 
 ```basic
-SAVE "GAME"        saves the program in memory
-LOAD "GAME"        loads it back (replaces the current program)
-DIRECTORY          lists all programs (also: DIR or LOAD "$")
-SCRATCH "GAME"     deletes a program
+SAVE "GAME"       : REM saves the program in memory
+LOAD "GAME"       : REM loads it back (replaces the current program)
+DIRECTORY         : REM lists all programs (also: DIR or LOAD "$")
+SCRATCH "GAME"    : REM deletes a program
 ```
 
 `DIRECTORY` looks like a 1541 disk directory:
@@ -659,7 +664,10 @@ So you don't go looking for them — these original features are still missing:
 - **The lowercase character set** and the Shift+Commodore switch between the
   two sets. The graphics half is there: all 128 screen codes are drawn, and
   bit 7 gives reverse video, so `POKE 1024,81+128` prints a reversed circle.
-  (A custom charset at 6144 would be the way to build one yourself.)
+  (A custom charset at 12288, as shown above, is the way to build one yourself.)
+- **Listings without blanks.** A keyword directly after a variable name is read as
+  part of the name. Type `IF A<B THEN` instead of `IFA<BTHEN`, and `FOR I=A TO B`
+  instead of `FORI=ATOB`. After a number, as in `FORI=1TO10`, no blank is needed.
 - `SYS` and `USR` — they call machine code, and there is no 6502 here by choice.
 
 The language is complete, and so is the machine a listing reaches through

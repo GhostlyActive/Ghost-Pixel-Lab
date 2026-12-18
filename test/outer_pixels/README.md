@@ -1,6 +1,6 @@
 # Outer Pixels — host test suite
 
-33 assertions covering the simulation and both renderers:
+35 assertions covering the simulation and both renderers:
 
 - **Orbits** — parents are listed before their children (the single forward pass
   in `update()` depends on it), planets hold their orbital radius, moons follow
@@ -22,7 +22,7 @@
 ```
 
 ```
-===== 33 passed, 0 failed =====
+===== 35 passed, 0 failed =====
 ```
 
 ## Why this works off-device

@@ -670,9 +670,10 @@ void Basic::setTimeString(const std::string& hhmmss) {
     tiOffset_ = want - long((uint64_t(nowMs_) * 60) / 1000);
 }
 
-// What is left of the 38911 bytes the boot screen advertises. The original
-// returns this through a signed 16-bit register, so anything above 32767 comes
-// back negative and you add 65536 — a quirk every C64 programmer knows.
+// What is left of the 38911 bytes a C64 advertises on its boot screen. The
+// original returns this through a signed 16-bit register, so anything above
+// 32767 comes back negative and you add 65536 — a quirk every C64 programmer
+// knows.
 long Basic::freeBytes() const {
     long used = 0;
     for (const auto& ln : lines_) used += long(ln.src.size()) + 5;

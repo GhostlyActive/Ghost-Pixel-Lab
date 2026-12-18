@@ -26,9 +26,9 @@ void launch(App& app);  // switch apps (runs onExit/onEnter)
 void goHome();          // back to the menu
 
 // Per-phase frame cost in ms, averaged over the FPS window. Also logged to
-// serial every 2 s. The panel transfer runs on a background task, so "show"
-// is only the time spent waiting for the previous frame's transfer — near
-// zero while drawing is the bottleneck.
+// serial if config::STATS_LOG_MS is set. The panel transfer runs on a
+// background task, so "show" is only the time spent waiting for the previous
+// frame's transfer — near zero while drawing is the bottleneck.
 struct FrameStats {
     float updateMs, drawMs, showMs;
 };

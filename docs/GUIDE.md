@@ -134,7 +134,7 @@ top-swipe) comes for free.
 | Clock | `board::rtc` | date/time read/write |
 | Settings | `Preferences.h` (Arduino) | NVS key-value store, survives reboots |
 | Wi-Fi | `WiFi.h` (Arduino) | full stack — see [Wi-Fi](#wi-fi) |
-| BLE | `BLEDevice.h` (Arduino) | full Bluedroid stack — see [BLE](#bluetooth-ble) |
+| BLE | `NimBLEDevice.h` | the stack behind `core::keyboard` and `core::pad` — see [BLE](#bluetooth-ble) |
 | System | `core::manager` | `fps()`, `frameStats()`; `core::hw::*` presence flags |
 
 ## Cookbook
@@ -323,8 +323,8 @@ board::audio::play(buf, n);
 size_t got = board::audio::record(buf, n);
 ```
 
-Call `board::audio::begin()` in `onEnter()` (idempotent) and
-`setSpeakerEnable(false)` in `onExit()`. Rule: an app uses **either**
+Call `board::audio::begin()` (idempotent) and `setSpeakerEnable(true)` in
+`onEnter()`, and `setSpeakerEnable(false)` in `onExit()`. Rule: an app uses **either**
 `core::sound` **or** raw streaming, never both at once.
 
 ### Files & settings
@@ -381,11 +381,13 @@ its own FreeRTOS task and poll a flag from `update()`.
 
 ### Bluetooth (BLE)
 
-The Bluedroid stack ships with arduino-esp32 (`BLEDevice.h`): scanner,
-client and server all work. Costs ~70 KB internal heap + noticeable init
-time while on — same rule as Wi-Fi: init in `onEnter()`, `deinit` in
-`onExit()`. For lighter builds consider the NimBLE-Arduino library
-(`h2zero/NimBLE-Arduino` in `lib_deps`).
+For a keyboard or an Xbox controller, call `core::keyboard::begin()` or
+`core::pad::begin()` in `onEnter()`. Both can be called again at any time, and
+the connection survives a change of apps.
+
+Underneath runs NimBLE-Arduino, which comes with the controller library. For
+your own experiments include `<NimBLEDevice.h>`. Unlike Wi-Fi, do not shut it
+down in `onExit()`: keyboard and controller keep using it in the background.
 
 ## Configuration
 
@@ -434,7 +436,7 @@ What the pipeline does for you:
   stores; glyphs have a fast path — text is cheap.
 
 What you watch: `core::manager::frameStats()` gives update/draw/show ms per
-frame (also on serial every 2 s and live in Sensor Lab). `draw` is your
+frame (also live in Sensor Lab, and on serial if you set `STATS_LOG_MS`). `draw` is your
 budget; `show` near 0 means the transfer is fully hidden. If `draw` grows,
 reduce overdraw (don't paint the same pixels twice) before micro-optimizing.
 
@@ -445,7 +447,7 @@ Requires [PlatformIO](https://platformio.org/).
 ```sh
 pio run -t upload      # build + flash firmware
 pio run -t uploadfs    # pack data/ into LittleFS and flash it (assets, mp3)
-pio device monitor     # serial @ 115200  (boot log, fps stats, [audio] ...)
+pio device monitor     # serial @ 115200  (boot log, [audio] ...)
 ```
 
 Partition table is `default_16MB.csv`: 6.5 MB app, ~3 MB LittleFS. The first

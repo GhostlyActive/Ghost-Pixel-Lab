@@ -1,5 +1,6 @@
 // Level: a spirit level / bubble level driven by the accelerometer. Bubble
-// floats to the high side, rings mark 5/10 degrees, readout in degrees.
+// floats to the high side, rings mark about 2.5, 5 and 7.5 degrees, readout
+// in degrees.
 #pragma once
 
 #include "core/app.h"

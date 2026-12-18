@@ -202,8 +202,8 @@ void Outer_Pixels::update(const core::Input& in, float dt) {
     if (ship_.landedOn >= 0) return;
 
     // Approaching a planet: request its terrain early so the tile is finished
-    // by the time we are low enough to drop in. Tiles are cached per planet, so
-    // a second visit skips this entirely.
+    // by the time we are low enough to drop in. The last tile is kept, so
+    // returning to the same planet skips this entirely.
     float alt = 0;
     const int nearest = ship_.nearestLandable(alt);
     if (nearest < 0) return;
